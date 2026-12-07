@@ -2,7 +2,7 @@ Summary: Sme Server Configuration : Manager 2
 %define name smeserver-manager
 Name: %{name}
 %define version 11.0.0
-%define release 278
+%define release 279
 Version: %{version}
 Release: %{release}%{?dist}
 License: GPL2.0
@@ -130,6 +130,9 @@ true
 %defattr(-,root,root)
 
 %changelog
+* Mon Dec 07 2026 Jean-Philippe Pialasse <jpp@koozali.org> 11.0.0-279.sme
+- rewrite language module detection [SME: 13892]
+
 * Wed Nov 25 2026 Brian Read <brianr@koozali.org> 11.0.0-278.sme
 - Stop EmailsettingsCustomUI.pm (the companion helper to Emailsettings-Custom.pm) from being picked up by the runtime menu generator and shown as a bare panel under "Legacy" — extend getNavigation's controller-ignore pattern to skip *CustomUI.pm files. [SME: 13865]
 

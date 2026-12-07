@@ -1192,31 +1192,35 @@ sub _lang_space {
     
     $path = 'initial' if ($path eq '/' or $path eq '' or $path eq 'get-locale'); 
     #warn "langspace:path=$path" if $debug;
+    #guessing the module from the url !
     my ($module) = $path =~ m{\A([^/?]+)};
     $module = ucfirst($module);
     #warn "langspace:module=$module" if $debug;
 
+    my $poDir = $c->app->home->rel_file('lib/') . '/SrvMngr/I18N/po';
+    my $lexDir = $c->app->home->rel_file('lib/');
+    # default dir to po/mo
+    my $I18Ndir = "$poDir/$module";
     my $moduleLong = "SrvMngr::I18N::Modules::$module";
     (my $dir = $moduleLong) =~ s|::|/|g;
-    my $I18Ndir = $c->app->home->rel_file('lib/') . '/' . $dir;
 
-    ##$c->app->log->debug("$panel $module $moduleLong $I18Ndir");
-    # If the plural-named legacy directory doesn't exist, see if a
-    # singular-named legacy directory does (some older routes/modules used
-    # a singular form there) and use that name instead - but ONLY when it
-    # actually exists. If NEITHER exists, keep the original (plural,
-    # route-derived) name: that's what the newer .po/.mo toolchain
-    # (smeserver-manager-locale) keys its per-module directories by, so
-    # falling back to a blindly-stripped name here would silently point
-    # i18ns() at the wrong namespace for every module migrated to that tier.
-    if ( ! -d $I18Ndir ) {
-		( my $singularLong = $moduleLong) =~ s/.$//;
-		( my $singularDir  = $I18Ndir)   =~ s/.$//;
-		if ( -d $singularDir ) {
-			$moduleLong = $singularLong;
-			$I18Ndir    = $singularDir;
-		}
+    # if PO/MO not available we default to lex SrvMngr::I18N::Modules
+    # if not available neither we try to strip last letter of URL to hope finding the real module
+    # then we try again for po/mo path and lastly to lex SrvMngr::I18N::Modules
+    if ( ! -d "$poDir/$module" && -d $lexDir. '/' . $dir) {
+        $I18Ndir = $lexDir . '/' . $dir;
+    } else {
+        ( my $singularModule = $module) =~ s/.$//;
+        if ( -d "$poDir/$singularModule") {
+             $moduleLong =~ s/.$//; ;
+             $I18Ndir    = "$poDir/$singularModule";
+        } elsif ( -d $lexDir. '/' .  ( $dir =~ s/.$//r )  ) {
+             $moduleLong =~ s/.$//;
+             $I18Ndir    = $lexDir. '/' .  ( $dir =~ s/.$//r );
+        }
+
     }
+
     ##    $c->app->log->debug("hook_b_r->panel route. lang: $lang  namespace: $moduleLong ldir; $I18Ndir");
     # Always attempt to switch the I18N namespace to this module, whether or
     # not the legacy per-module Perl-lexicon directory ($I18Ndir, computed
