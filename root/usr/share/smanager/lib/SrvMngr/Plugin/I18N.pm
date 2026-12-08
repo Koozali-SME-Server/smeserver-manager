@@ -234,11 +234,11 @@ sub localize {
 
 sub _po_file {
     my ($self, $namespace, $lang) = @_;
-    my $mo_path = $self->_mo_file($namespace, $lang) or return;
-    my $lc_messages_dir = dirname($mo_path);   # .../Useraccounts/en/LC_MESSAGES
-    my $module_dir        = dirname(dirname($lc_messages_dir));  # .../Useraccounts
-    my $po_path            = "$module_dir/$lang.po";
-    return $po_path;
+    return unless $namespace && $lang;
+    my ($domain) = $namespace =~ /([^:]+)\z/;
+    return unless $domain;
+    my $root = $self->{mo_root} || '/usr/share/smanager/lib/SrvMngr/I18N/po';
+    return $self->_resolve_po_file("$root/$domain", $lang);
 }
 
 # GNU gettext .mo files always start with a fixed 4-byte magic number, in
@@ -602,10 +602,11 @@ sub _merge_general_lexicon {
 }
 
 # Path to a module's compiled .mo file for a given language, or undef if
-# the namespace doesn't resolve to a recognizable module name. Derived from
-# the last component of the namespace (e.g. SrvMngr::I18N::Modules::Useraccounts
-# -> "Useraccounts"), matching the real runtime layout used by
-# smeserver-manager's Plugin/I18N.pm and smeserver-manager-locale packaging:
+# the namespace doesn't resolve to a recognizable module name or no matching
+# .mo directory exists on disk. Derived from the last component of the
+# namespace (e.g. SrvMngr::I18N::Modules::Useraccounts -> "Useraccounts"),
+# matching the real runtime layout used by smeserver-manager's
+# Plugin/I18N.pm and smeserver-manager-locale packaging:
 #   <mo_root>/<Module>/<lang>/LC_MESSAGES/<module-lowercase>.mo
 #   <mo_root>/<Module>/<lang>.po                  (see _po_file above)
 # The <Module> directory component keeps its ORIGINAL CASE (e.g.
@@ -615,17 +616,67 @@ sub _merge_general_lexicon {
 # (default mo_root: /usr/share/smanager/lib/SrvMngr/I18N/po -- co-located with
 # the .po sources rather than a separate top-level locale/ tree, matching the
 # real smeserver-manager-locale spec's %build/%install layout).
+#
+# The <lang> directory/.po lookup is case- and separator-insensitive
+# (_resolve_lang_dir/_resolve_po_file): the browser's tag (e.g. 'zh-CN' or
+# 'zh_CN') is matched against whichever spelling the shipped translation tree
+# actually uses (e.g. 'zh-cn' or 'zh_CN'). This matters because the on-disk
+# convention historically varies by module, and for region-qualified tags the
+# old exact-string match silently missed whenever the two disagreed.
 sub _mo_file {
     my ($self, $namespace, $lang) = @_;
     return unless $namespace && $lang;
-    #warn "Namespace:".$namespace;
     my ($domain) = $namespace =~ /([^:]+)\z/;
-    #warn "domain:".$domain;
     return unless $domain;
     my $domainLC = lc $domain;
-    #warn "domainLC:".$domainLC;
     my $root = $self->{mo_root} || '/usr/share/smanager/lib/SrvMngr/I18N/po';
-    return "$root/$domain/$lang/LC_MESSAGES/$domainLC.mo";
+    my $module_dir = "$root/$domain";
+    my $ldir = $self->_resolve_lang_dir($module_dir, $lang) or return;
+    return "$module_dir/$ldir/LC_MESSAGES/$domainLC.mo";
+}
+
+# Normalize a language tag for comparison: lowercase and collapse '-' to '_'.
+# ('zh-CN', 'zh_CN' and 'zh_cn' all normalize to 'zh_cn'.)
+sub _norm_lang {
+    my ($self, $lang) = @_;
+    return '' unless defined $lang;
+    (my $s = lc $lang) =~ s/-/_/g;
+    return $s;
+}
+
+# Find the actual on-disk language subdirectory under $module_dir that matches
+# $lang case/separator-insensitively (e.g. a request for 'zh_CN' finds a
+# shipped 'zh-cn' directory). Returns the real directory name, or undef.
+sub _resolve_lang_dir {
+    my ($self, $module_dir, $lang) = @_;
+    return unless $module_dir && -d $module_dir && defined $lang;
+    my $want = $self->_norm_lang($lang);
+    opendir my $dh, $module_dir or return;
+    my @entries = grep { !/^\.\.?\z/ } readdir $dh;
+    closedir $dh;
+    for my $e (@entries) {
+        next unless -d "$module_dir/$e";
+        return $e if $self->_norm_lang($e) eq $want;
+    }
+    return;
+}
+
+# Find "$module_dir/<matching>.po" for $lang, case/separator-insensitively.
+# Returns the full path, or undef. (The .po lives one level up from
+# LC_MESSAGES, directly in the module directory.)
+sub _resolve_po_file {
+    my ($self, $module_dir, $lang) = @_;
+    return unless $module_dir && -d $module_dir && defined $lang;
+    my $want = $self->_norm_lang($lang);
+    opendir my $dh, $module_dir or return;
+    my @files = readdir $dh;
+    closedir $dh;
+    for my $f (@files) {
+        next unless $f =~ /\.po\z/;
+        (my $stem = $f) =~ s/\.po\z//;
+        return "$module_dir/$f" if $self->_norm_lang($stem) eq $want;
+    }
+    return;
 }
 
 1;

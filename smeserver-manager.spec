@@ -2,7 +2,7 @@ Summary: Sme Server Configuration : Manager 2
 %define name smeserver-manager
 Name: %{name}
 %define version 11.0.0
-%define release 279
+%define release 280
 Version: %{version}
 Release: %{release}%{?dist}
 License: GPL2.0
@@ -130,6 +130,9 @@ true
 %defattr(-,root,root)
 
 %changelog
+* Tue Dec 08 2026 Brian Read <brianr@koozali.org> 11.0.0-280.sme
+- Fix region-qualified locales (e.g. zh-CN/zh-TW) falling back to English in the I18N plugin. The .mo/.po lookup used the browser's exact spelling, but shipped translation trees mix hyphenated (zh-cn) and underscored (zh_CN) directories, so zh-cn/zh-tw mismatched and, unlike pt-br (which has a real "pt" base to fall back to), had no base-language fallback. Make _mo_file/_po_file resolve the language directory/.po case- and separator-insensitively. [SME: 13896]
+
 * Mon Dec 07 2026 Jean-Philippe Pialasse <jpp@koozali.org> 11.0.0-279.sme
 - rewrite language module detection [SME: 13892]
 
