@@ -64,7 +64,7 @@
 
     % my @vals = $self->_get_valid_from();
     % if (@vals) {
-      <table class="sme-border TableSort"><thead>
+      <table class="sme-border TableSortNoPaging"><thead>
           <tr><th class='sme-border'>
               %= l 'NETWORK'
             </th><th class='sme-border'>

@@ -2,7 +2,7 @@ Summary: Sme Server Configuration : Manager 2
 %define name smeserver-manager
 Name: %{name}
 %define version 11.0.0
-%define release 280
+%define release 281
 Version: %{version}
 Release: %{release}%{?dist}
 License: GPL2.0
@@ -130,6 +130,9 @@ true
 %defattr(-,root,root)
 
 %changelog
+* Wed Dec 09 2026 Brian Read <brianr@koozali.org> 11.0.0-281.sme
+- Use no-paging TableSortNoPaging for remote access network table [SME: 13900]
+
 * Tue Dec 08 2026 Brian Read <brianr@koozali.org> 11.0.0-280.sme
 - Fix I18N plugin defaulting to English for zh-CN/zh-TW locales. [SME: 13896]
 
