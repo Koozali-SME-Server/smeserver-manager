@@ -2,7 +2,7 @@ Summary: Sme Server Configuration : Manager 2
 %define name smeserver-manager
 Name: %{name}
 %define version 11.0.0
-%define release 281
+%define release 282
 Version: %{version}
 Release: %{release}%{?dist}
 License: GPL2.0
@@ -130,6 +130,9 @@ true
 %defattr(-,root,root)
 
 %changelog
+* Thu Dec 10 2026 Brian Read <brianr@koozali.org> 11.0.0-282.sme
+- Add client side checks to port forwarding panel [SME: 13903]
+
 * Wed Dec 09 2026 Brian Read <brianr@koozali.org> 11.0.0-281.sme
 - Use no-paging TableSortNoPaging for remote access network table [SME: 13900]
 

@@ -49,7 +49,7 @@
   <span class=label>
     %= l "pf_LABEL_SOURCE_PORT"
   </span><span class=data>
-    %= text_field 'sport'
+    %= text_field 'sport', required => 'required', pattern => '\d+(-\d+)?', title => $c->l('pf_ERR_BADPORT')
   </span></p><p>
   <span class=label>
     %= l "pf_LABEL_DESTINATION_PORT"
@@ -61,13 +61,13 @@
     %= l "pf_LABEL_DESTINATION_HOST"
   </span>
   <span class=data>
-    %= text_field 'dhost'
+    %= text_field 'dhost', required => 'required', pattern => '(localhost|(\d{1,3}\.){3}\d{1,3})', title => $c->l('pf_ERR_BADIP')
   </span></p><p>
   <span class=label>
     %= l "pf_ALLOW_HOSTS"
   </span>
   <span class=data>
-    %= text_field 'allow'
+    %= text_field 'allow', pattern => '^(\d{1,3}(\.\d{1,3}){3}(/\d+)?)([\s,]+\d{1,3}(\.\d{1,3}){3}(/\d+)?)*$', title => $c->l('pf_ERR_BADAHOST')
   </span></p><p>
   <span class=label>
     %= l "pf_RULE_COMMENT"
