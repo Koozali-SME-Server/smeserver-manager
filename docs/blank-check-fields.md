@@ -298,3 +298,59 @@ Unchanged: `dport` (optional), `cmmnt` (optional), `proto` (select).
   Directory, Workgroup, Useraccounts, Userpassword, Printers, Remoteaccess, Quota, Emailsettings,
   Domains, Groups, Hostentries, Ibays, Localnetworks, Pseudonyms). No catalog additions needed —
   every key already exists.
+
+---
+
+## Alternative — on-demand localization route (`GET /localize/:key`)
+
+A proposed alternative for when the attribute-only `title` approach is insufficient (e.g. the
+catalogue "required"/blank message, or per-condition messaging). **Not implemented in code — recorded
+here as a design option for future work.**
+
+### Concept
+
+A dedicated read-only route that takes a lexical id and returns its localized string as JSON. JS
+calls it (e.g. via `fetch`) and uses the result for `setCustomValidity(...)`. This keeps the wording
+in the `.po`/`.mo` catalog (no new entries) and fully localizes, while avoiding pre-injecting strings
+into a global JS file.
+
+### Sketch
+
+**Route** (in `SrvMngr.pm`, near the existing `get-locale` route):
+
+```perl
+# extra route to look up a localized string on demand (for client-side validation)
+$r->get('/localize/:key')->to('initial#localize')->name('localize');
+```
+
+**Controller action** (in `Initial.pm`, beside `get_locale`):
+
+```perl
+sub localize {
+    my $c = shift;
+    my $key = $c->param('key');
+    $c->render(json => { key => $key, text => $c->l($key) });
+}
+```
+
+**JS usage:**
+
+```js
+fetch('/smanager/localize/FM_NONBLANK')
+  .then(r => r.json())
+  .then(d => input.setCustomValidity(d.text));
+```
+
+### Considerations
+
+- **Authentication:** the existing `get-locale` route is top-level/public (needed on the login page).
+  Decide whether `/localize` should sit inside the `$if_logged_in` block or stay public. It is
+  read-only and only returns catalog strings, so the exposure is low; but if it lives behind auth,
+  place the route after the `$if_logged_in` `under` block.
+- **Whitelist vs arbitrary key:** passing any key is convenient but allows key enumeration/abuse.
+  For an internal server tool this is usually acceptable; a whitelist is an option if stricter.
+- **Caching/performance:** each call is a round-trip. For a small fixed set of strings the
+  `get-locale.js.ep` injection (no extra request) is leaner; the route wins for on-demand lookup of
+  many/unknown keys, or to keep JS free of hardcoded strings.
+- **Response shape:** returning both `key` and `text` aids debugging and matches existing API-style
+  endpoints in the app.
